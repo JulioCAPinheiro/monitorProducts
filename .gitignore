@@ -1,0 +1,27 @@
+# ── Segredos / sessões — NUNCA versionar ──────────────────────────
+fb_cookies.json
+
+# ── Python ────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# ── Ferramentas locais ────────────────────────────────────────────
+.claude/
+
+# ── Artefatos de debug / logs ─────────────────────────────────────
+olx_debug.html
+*.log
+
+# ── SQLite (arquivos temporários do banco) ────────────────────────
+# Obs: o monitor.db É versionado de propósito (vem com a lista de produtos)
+monitor.db-journal
+monitor.db-wal
+monitor.db-shm
+
+# ── Sistema operacional ───────────────────────────────────────────
+.DS_Store
+Thumbs.db

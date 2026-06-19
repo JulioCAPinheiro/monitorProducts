@@ -1,0 +1,1648 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monitor OLX — Peças</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #111118;
+    --bg3: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #00ff88;
+    --accent2: #ff3c6e;
+    --accent3: #3c8eff;
+    --text: #e8e8f0;
+    --muted: #6b6b82;
+    --card: #13131c;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,136,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,136,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+    padding: 28px 0;
+  }
+
+  .logo {
+    padding: 0 24px 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .logo-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--accent);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .logo h1 {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .logo h1 span { color: var(--accent); }
+
+  nav a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 24px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+    border-left: 2px solid transparent;
+  }
+
+  nav a:hover { color: var(--text); background: var(--bg3); }
+  nav a.active { color: var(--accent); border-left-color: var(--accent); background: rgba(0,255,136,0.04); }
+
+  nav a .icon { font-size: 16px; width: 20px; text-align: center; }
+
+  .sidebar-bottom {
+    margin-top: auto;
+    padding: 16px 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .meta-mini {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .meta-bar {
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .meta-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 2px;
+    transition: width 0.8s ease;
+  }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: 220px;
+    padding: 32px;
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ── PAGE HEADER ── */
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 28px;
+  }
+
+  .page-title {
+    font-size: 26px;
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .page-title span { color: var(--accent); }
+
+  /* ── CARDS DASHBOARD ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .stat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--accent); }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-value.green { color: var(--accent); }
+  .stat-value.red { color: var(--accent2); }
+  .stat-value.blue { color: var(--accent3); }
+
+  /* ── META CARD ── */
+  .meta-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 28px;
+  }
+
+  .meta-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  .meta-title {
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .meta-pct {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .meta-track {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  .meta-progress {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius: 4px;
+    transition: width 1s ease;
+    position: relative;
+  }
+
+  .meta-progress::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 4px;
+    background: white;
+    border-radius: 2px;
+    animation: pulse 1.5s infinite;
+  }
+
+  @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:0.3 } }
+
+  .meta-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* ── TABLE ── */
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-title {
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  thead th {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 12px 20px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(42,42,58,0.5);
+    transition: background 0.15s;
+  }
+
+  tbody tr:hover { background: rgba(255,255,255,0.02); }
+  tbody tr:last-child { border-bottom: none; }
+
+  td {
+    padding: 12px 20px;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .badge-green { background: rgba(0,255,136,0.12); color: var(--accent); }
+  .badge-red { background: rgba(255,60,110,0.12); color: var(--accent2); }
+  .badge-blue { background: rgba(60,142,255,0.12); color: var(--accent3); }
+  .badge-gray { background: rgba(107,107,130,0.15); color: var(--muted); }
+  .badge-ml { background: rgba(255,230,0,0.12); color: #ffe600; }
+  .badge-fb { background: rgba(24,119,242,0.12); color: #5b9aff; }
+  .badge-olx { background: rgba(0,255,136,0.12); color: var(--accent); }
+
+  /* ── BOTÕES ── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    text-decoration: none;
+    letter-spacing: 0.5px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #000;
+  }
+  .btn-primary:hover { background: #00e87a; transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--accent2);
+    border: 1px solid rgba(255,60,110,0.3);
+  }
+  .btn-danger:hover { background: rgba(255,60,110,0.1); }
+
+  .btn-sm { padding: 5px 10px; font-size: 11px; }
+
+  /* ── FORMULÁRIO ── */
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 12px;
+    align-items: flex-end;
+    flex-wrap: wrap;
+  }
+
+  .form-group { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 180px; }
+
+  .form-group label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .form-group input, .form-group textarea, .form-group select {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .form-group input:focus, .form-group textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .form-group textarea { resize: vertical; min-height: 70px; }
+
+  /* ── EMPTY STATE ── */
+  .empty {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+
+  .empty-icon { font-size: 36px; margin-bottom: 12px; }
+  .empty-text { font-size: 13px; line-height: 1.6; }
+
+  /* ── MODAL ── */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(4px);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    width: 420px;
+    max-width: 95vw;
+  }
+
+  .modal h3 {
+    font-size: 18px;
+    font-weight: 800;
+    margin-bottom: 20px;
+    color: var(--text);
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 20px;
+  }
+
+  /* ── LUCRO ── */
+  .lucro-pos { color: var(--accent); font-weight: 700; }
+  .lucro-neg { color: var(--accent2); font-weight: 700; }
+
+  /* ── SCROLL ── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--bg2);
+    border: 1px solid var(--accent);
+    border-radius: 10px;
+    padding: 12px 20px;
+    font-size: 13px;
+    color: var(--accent);
+    font-weight: 700;
+    z-index: 200;
+    transform: translateY(80px);
+    opacity: 0;
+    transition: all 0.3s;
+    max-width: 340px;
+  }
+
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.toast-error { border-color: var(--accent2); color: var(--accent2); }
+  .toast.toast-info  { border-color: var(--accent3); color: var(--accent3); }
+
+  /* ── ALERTA DE RESULTADO ── */
+  .alerta-resultado {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    margin-bottom: 20px;
+    border: 1px solid;
+  }
+  .alerta-resultado.show { display: flex; }
+  .alerta-resultado.found  { background: rgba(0,255,136,0.07); border-color: var(--accent); color: var(--accent); }
+  .alerta-resultado.empty  { background: rgba(107,107,130,0.08); border-color: var(--border); color: var(--muted); }
+  .alerta-resultado.erro   { background: rgba(255,60,110,0.07); border-color: var(--accent2); color: var(--accent2); }
+  .alerta-icon { font-size: 18px; }
+
+  /* ── LINK OPORTUNIDADE ── */
+  .link-olx {
+    color: var(--accent3);
+    text-decoration: none;
+    font-size: 11px;
+    font-family: 'Space Mono', monospace;
+  }
+  .link-olx:hover { text-decoration: underline; }
+
+  /* ── FONTE TOGGLE ── */
+  .fonte-toggle {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .fonte-toggle:hover { border-color: var(--text); color: var(--text); }
+  .fonte-toggle.active { border-color: var(--text); color: var(--text); }
+  .fonte-toggle.active[data-fonte="ml"]  { background: rgba(255,230,0,0.12); border-color: #ffe600; color: #ffe600; }
+  .fonte-toggle.active[data-fonte="olx"] { background: rgba(0,255,136,0.12); border-color: var(--accent); color: var(--accent); }
+  .fonte-toggle.active[data-fonte="fb"]  { background: rgba(91,154,255,0.12); border-color: #5b9aff; color: #5b9aff; }
+
+  /* ── SPINNER ── */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    display: inline-block;
+    width: 12px; height: 12px;
+    border: 2px solid rgba(0,0,0,0.3);
+    border-top-color: #000;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+  }
+
+  /* ── SWITCH ── */
+  .switch { position: relative; width: 34px; height: 18px; cursor: pointer; }
+  .switch input { display: none; }
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    background: var(--border);
+    border-radius: 9px;
+    transition: background 0.2s;
+  }
+  .switch input:checked + .switch-track { background: var(--accent); }
+  .switch-thumb {
+    position: absolute;
+    top: 3px; left: 3px;
+    width: 12px; height: 12px;
+    background: white;
+    border-radius: 50%;
+    transition: left 0.2s;
+  }
+  .switch input:checked ~ .switch-thumb { left: 19px; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-tag">Monitor</div>
+    <h1>OLX<span>.</span>bot</h1>
+  </div>
+  <nav>
+    <a href="#" class="active" data-page="dashboard">
+      <span class="icon">⬡</span> Dashboard
+    </a>
+    <a href="#" data-page="produtos">
+      <span class="icon">◈</span> Monitorados
+    </a>
+    <a href="#" data-page="oportunidades">
+      <span class="icon">◉</span> Oportunidades
+    </a>
+    <a href="#" data-page="compras">
+      <span class="icon">◎</span> Compras & Vendas
+    </a>
+  </nav>
+  <div class="sidebar-bottom">
+    <div class="meta-mini">META MENSAL</div>
+    <div class="meta-mini" id="sb-meta-val">R$ 0 / R$ 3.000</div>
+    <div class="meta-bar">
+      <div class="meta-fill" id="sb-meta-fill" style="width:0%"></div>
+    </div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <div class="meta-mini" style="margin-bottom:8px">FONTES</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;color:var(--muted)">Mercado Livre</span>
+          <span class="badge badge-ml" style="font-size:9px">API</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;color:var(--muted)">OLX</span>
+          <span class="badge badge-olx" style="font-size:9px">ATIVO</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;color:var(--muted)">Facebook</span>
+          <span class="badge" id="sb-fb-badge" style="font-size:9px">—</span>
+        </div>
+        <button id="btn-fb-setup" class="btn btn-ghost" style="font-size:10px;padding:4px 8px;margin-top:4px" onclick="abrirModalFb()">Configurar FB</button>
+      </div>
+    </div>
+    <div style="margin-top:16px;padding-top:16px;border-top:1px solid var(--border)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span class="meta-mini" style="margin:0">AUTOMÁTICO</span>
+        <span class="badge badge-gray" id="sb-auto-badge" style="font-size:9px">OFF</span>
+      </div>
+      <div class="meta-mini" id="sb-auto-prox" style="font-size:9px;margin-bottom:8px"></div>
+      <button class="btn btn-ghost" style="font-size:10px;padding:6px 8px;width:100%" onclick="abrirConfig()">⚙ Configurações</button>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- DASHBOARD -->
+  <section class="page active" id="page-dashboard">
+    <div class="page-header">
+      <div class="page-title">Dashboard <span>↗</span></div>
+      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+        <span id="busca-status-txt" style="font-family:'Space Mono',monospace;font-size:10px;color:var(--muted)"></span>
+        <div style="display:flex;gap:6px;align-items:center">
+          <span style="font-family:'Space Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:1px">FONTES:</span>
+          <button class="fonte-toggle active" data-fonte="ml" onclick="toggleFonte(this)">ML</button>
+          <button class="fonte-toggle active" data-fonte="olx" onclick="toggleFonte(this)">OLX</button>
+          <button class="fonte-toggle" data-fonte="fb" id="toggle-fb" onclick="toggleFonte(this)">FB</button>
+        </div>
+        <select id="sel-regiao" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 10px;font-family:'Space Mono',monospace;font-size:10px;outline:none;cursor:pointer">
+          <option value="brasil">🌐 Todo Brasil</option>
+          <optgroup label="Centro-Oeste">
+            <option value="distrito-federal">Distrito Federal</option>
+            <option value="goias">Goiás</option>
+            <option value="mato-grosso">Mato Grosso</option>
+            <option value="mato-grosso-do-sul">Mato Grosso do Sul</option>
+          </optgroup>
+          <optgroup label="Nordeste">
+            <option value="alagoas">Alagoas</option>
+            <option value="bahia">Bahia</option>
+            <option value="ceara">Ceará</option>
+            <option value="maranhao">Maranhão</option>
+            <option value="paraiba">Paraíba</option>
+            <option value="pernambuco">Pernambuco</option>
+            <option value="piaui">Piauí</option>
+            <option value="rio-grande-do-norte">Rio Grande do Norte</option>
+            <option value="sergipe">Sergipe</option>
+          </optgroup>
+          <optgroup label="Norte">
+            <option value="acre">Acre</option>
+            <option value="amapa">Amapá</option>
+            <option value="amazonas">Amazonas</option>
+            <option value="para">Pará</option>
+            <option value="rondonia">Rondônia</option>
+            <option value="roraima">Roraima</option>
+            <option value="tocantins">Tocantins</option>
+          </optgroup>
+          <optgroup label="Sudeste">
+            <option value="espirito-santo">Espírito Santo</option>
+            <option value="minas-gerais">Minas Gerais</option>
+            <option value="rio-de-janeiro">Rio de Janeiro</option>
+            <option value="sao-paulo">São Paulo</option>
+          </optgroup>
+          <optgroup label="Sul">
+            <option value="parana">Paraná</option>
+            <option value="rio-grande-do-sul">Rio Grande do Sul</option>
+            <option value="santa-catarina">Santa Catarina</option>
+          </optgroup>
+        </select>
+        <button class="btn btn-primary" id="btn-buscar" onclick="iniciarBusca()">&#9654; Buscar agora</button>
+        <button class="btn btn-danger" id="btn-cancelar" onclick="cancelarBusca()" style="display:none">&#9632; Cancelar</button>
+      </div>
+    </div>
+
+    <div class="alerta-resultado" id="alerta-resultado">
+      <span class="alerta-icon" id="alerta-icon">◉</span>
+      <span id="alerta-texto"></span>
+      <button onclick="document.getElementById('alerta-resultado').classList.remove('show')"
+              style="margin-left:auto;background:none;border:none;cursor:pointer;color:inherit;font-size:16px;line-height:1">✕</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">Monitorando</div>
+        <div class="stat-value blue" id="d-produtos">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Oportunidades</div>
+        <div class="stat-value" id="d-opor">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Em Estoque</div>
+        <div class="stat-value" id="d-estoque">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Investido</div>
+        <div class="stat-value red" id="d-investido">R$ 0</div>
+      </div>
+    </div>
+
+    <div class="meta-card">
+      <div class="meta-header">
+        <div class="meta-title">Meta de Lucro Mensal</div>
+        <div class="meta-pct" id="d-pct">0%</div>
+      </div>
+      <div class="meta-track">
+        <div class="meta-progress" id="d-bar" style="width:0%"></div>
+      </div>
+      <div class="meta-sub">
+        <span id="d-lucro">R$ 0,00 lucrado</span>
+        <span>Meta: R$ 3.000</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-header">
+        <div class="table-title">Últimas Oportunidades</div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Fonte</th>
+            <th>Produto</th>
+            <th>Título</th>
+            <th>Preço</th>
+            <th>Economia</th>
+            <th>Link</th>
+          </tr>
+        </thead>
+        <tbody id="d-opor-list">
+          <tr><td colspan="5"><div class="empty"><div class="empty-icon">◌</div><div class="empty-text">Nenhuma oportunidade ainda.<br>Execute o bot para buscar.</div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- PRODUTOS -->
+  <section class="page" id="page-produtos">
+    <div class="page-header">
+      <div class="page-title">Monitorados</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" onclick="seedProdutos()">&#9654; Carregar lista padrão</button>
+        <button class="btn btn-primary" onclick="openModal('modal-produto')">+ Adicionar</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th>Preço Alvo</th>
+            <th>Status</th>
+            <th>Criado em</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="lista-produtos">
+          <tr><td colspan="5"><div class="empty"><div class="empty-icon">◌</div><div class="empty-text">Nenhum produto monitorado.</div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- OPORTUNIDADES -->
+  <section class="page" id="page-oportunidades">
+    <div class="page-header">
+      <div class="page-title">Oportunidades <span>↗</span></div>
+      <button class="btn btn-danger btn-sm" onclick="limparTodasOportunidades()">Limpar tudo</button>
+    </div>
+    <div id="opor-filtros" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px"></div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Fonte</th>
+            <th>Produto</th>
+            <th>Título</th>
+            <th>Preço</th>
+            <th>Alvo</th>
+            <th>Economia</th>
+            <th>Encontrado</th>
+            <th>Link</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="lista-oportunidades">
+          <tr><td colspan="9"><div class="empty"><div class="empty-icon">◉</div><div class="empty-text">Nenhuma oportunidade encontrada ainda.</div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- COMPRAS & VENDAS -->
+  <section class="page" id="page-compras">
+    <div class="page-header">
+      <div class="page-title">Compras & Vendas</div>
+      <button class="btn btn-primary" onclick="openModal('modal-compra')">+ Registrar Compra</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Produto</th>
+            <th>Comprado por</th>
+            <th>Vendido por</th>
+            <th>Lucro</th>
+            <th>Status</th>
+            <th>Data</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="lista-compras">
+          <tr><td colspan="7"><div class="empty"><div class="empty-icon">◎</div><div class="empty-text">Nenhuma compra registrada.</div></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<!-- MODAL: ADICIONAR PRODUTO -->
+<div class="overlay" id="modal-produto">
+  <div class="modal">
+    <h3>Adicionar Produto</h3>
+    <div class="form-row" style="flex-direction:column; gap:14px">
+      <div class="form-group">
+        <label>Nome do Produto</label>
+        <input type="text" id="p-nome" placeholder="Ex: Ford Ka 2020" />
+      </div>
+      <div class="form-group">
+        <label>Preço Alvo (R$)</label>
+        <input type="number" id="p-alvo" placeholder="Ex: 35000" />
+      </div>
+      <div class="form-group">
+        <label>Palavras a excluir <span style="font-size:11px;color:var(--muted)">(separadas por vírgula)</span></label>
+        <input type="text" id="p-excluir" placeholder="Ex: peça, kit, retrovisor, motor" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-produto')">Cancelar</button>
+      <button class="btn btn-primary" onclick="adicionarProduto()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: EDITAR PRODUTO -->
+<div class="overlay" id="modal-editar-produto">
+  <div class="modal">
+    <h3>Editar Produto</h3>
+    <input type="hidden" id="ep-id" />
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="form-group">
+        <label>Nome do Produto</label>
+        <input type="text" id="ep-nome" placeholder="Ex: RTX 4070" />
+      </div>
+      <div class="form-group">
+        <label>Preço Alvo (R$)</label>
+        <input type="number" id="ep-alvo" placeholder="Ex: 2500" />
+      </div>
+      <div class="form-group">
+        <label>Palavras a excluir <span style="font-size:11px;color:var(--muted)">(separadas por vírgula)</span></label>
+        <input type="text" id="ep-excluir" placeholder="Ex: peça, kit, retrovisor, motor" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-editar-produto')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarEdicao()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: REGISTRAR COMPRA -->
+<div class="overlay" id="modal-compra">
+  <div class="modal">
+    <h3>Registrar Compra</h3>
+    <div style="display:flex; flex-direction:column; gap:14px">
+      <div class="form-group">
+        <label>Descrição do Produto</label>
+        <input type="text" id="c-titulo" placeholder="Ex: RTX 3090 Asus TUF" />
+      </div>
+      <div class="form-group">
+        <label>Preço de Compra (R$)</label>
+        <input type="number" id="c-preco" placeholder="Ex: 5500" />
+      </div>
+      <div class="form-group">
+        <label>Observação (opcional)</label>
+        <textarea id="c-obs" placeholder="Vendedor, condição, link..."></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-compra')">Cancelar</button>
+      <button class="btn btn-primary" onclick="registrarCompra()">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: REGISTRAR VENDA -->
+<div class="overlay" id="modal-venda">
+  <div class="modal">
+    <h3>Registrar Venda</h3>
+    <input type="hidden" id="v-id" />
+    <div class="form-group">
+      <label>Preço de Venda (R$)</label>
+      <input type="number" id="v-preco" placeholder="Ex: 6500" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-venda')">Cancelar</button>
+      <button class="btn btn-primary" onclick="registrarVenda()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: FACEBOOK SETUP -->
+<div class="overlay" id="modal-fb">
+  <div class="modal">
+    <h3>Configurar Facebook Marketplace</h3>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <p style="font-size:13px;color:var(--muted);line-height:1.6">
+        Ao clicar em <strong style="color:var(--text)">Iniciar configuração</strong>, um navegador abrirá na sua tela.<br>
+        Faça login normalmente no Facebook. A sessão será salva automaticamente ao detectar o login.
+      </p>
+      <div id="fb-setup-info" style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);display:none"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger btn-sm" id="btn-fb-reset" onclick="resetFb()" style="margin-right:auto">Desconectar</button>
+      <button class="btn btn-ghost" onclick="closeModal('modal-fb')">Fechar</button>
+      <button class="btn btn-primary" id="btn-fb-iniciar" onclick="iniciarSetupFb()">Iniciar configuração</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFIGURAÇÕES -->
+<div class="overlay" id="modal-config">
+  <div class="modal" style="width:480px">
+    <h3>⚙ Configurações</h3>
+
+    <!-- AUTOMÁTICO -->
+    <div style="border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div>
+          <div style="font-weight:700;font-size:14px">Monitoramento automático</div>
+          <div style="font-size:11px;color:var(--muted)">Busca sozinho de tempos em tempos</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="cfg-auto">
+          <span class="switch-track"></span>
+          <span class="switch-thumb"></span>
+        </label>
+      </div>
+      <div class="form-group" style="max-width:160px">
+        <label>Intervalo (minutos)</label>
+        <input type="number" id="cfg-intervalo" min="5" value="30">
+      </div>
+      <div id="cfg-auto-info" style="font-family:'Space Mono',monospace;font-size:10px;color:var(--muted);margin-top:10px"></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:6px">Usa as fontes e a região selecionadas no Dashboard.</div>
+    </div>
+
+    <!-- TELEGRAM -->
+    <div style="border:1px solid var(--border);border-radius:10px;padding:16px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+        <div style="font-weight:700;font-size:14px">Alertas no Telegram</div>
+        <span class="badge badge-gray" id="cfg-tg-badge" style="font-size:9px">OFF</span>
+      </div>
+      <div style="font-size:11px;color:var(--muted);line-height:1.5;margin-bottom:12px">
+        Receba no celular ao achar oportunidade. Crie um bot no
+        <strong style="color:var(--text)">@BotFather</strong>, cole o token abaixo, e pegue seu chat_id no
+        <strong style="color:var(--text)">@userinfobot</strong>.
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="form-group">
+          <label>Token do bot</label>
+          <input type="text" id="cfg-tg-token" placeholder="123456:ABC...">
+        </div>
+        <div class="form-group">
+          <label>Chat ID</label>
+          <input type="text" id="cfg-tg-chat" placeholder="Ex: 123456789">
+        </div>
+        <button class="btn btn-ghost btn-sm" style="align-self:flex-start" onclick="testarTelegram()">Enviar teste</button>
+      </div>
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('modal-config')">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarConfig()">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+const API = "";
+
+// ── NAVEGAÇÃO ─────────────────────────────────────────────────────
+document.querySelectorAll("nav a").forEach(link => {
+  link.addEventListener("click", e => {
+    e.preventDefault();
+    const page = link.dataset.page;
+    document.querySelectorAll("nav a").forEach(a => a.classList.remove("active"));
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    link.classList.add("active");
+    document.getElementById("page-" + page).classList.add("active");
+    if (page === "dashboard") carregarDashboard();
+    if (page === "produtos") carregarProdutos();
+    if (page === "oportunidades") carregarOportunidades();
+    if (page === "compras") carregarCompras();
+  });
+});
+
+// ── MODAL ─────────────────────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add("open"); }
+function closeModal(id) { document.getElementById(id).classList.remove("open"); }
+document.querySelectorAll(".overlay").forEach(o => {
+  o.addEventListener("click", e => { if (e.target === o) o.classList.remove("open"); });
+});
+
+// ── TOAST ─────────────────────────────────────────────────────────
+function toast(msg, tipo) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast show" + (tipo ? " toast-" + tipo : "");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove("show"), 3500);
+}
+
+// ── NOTIFICAÇÕES DO NAVEGADOR ─────────────────────────────────────
+async function pedirPermissaoNotificacao() {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "default") {
+    await Notification.requestPermission();
+  }
+}
+
+function notificarNavegador(titulo, corpo) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  new Notification(titulo, { body: corpo, tag: "olx-monitor" });
+}
+
+// ── ALERTA DE RESULTADO ───────────────────────────────────────────
+function mostrarAlertaResultado(encontradas, erro) {
+  const el = document.getElementById("alerta-resultado");
+  const icon = document.getElementById("alerta-icon");
+  const txt = document.getElementById("alerta-texto");
+  el.className = "alerta-resultado show";
+  if (erro) {
+    el.classList.add("erro");
+    icon.textContent = "✕";
+    txt.textContent = "Erro na busca: " + erro;
+  } else if (encontradas > 0) {
+    el.classList.add("found");
+    icon.textContent = "◉";
+    txt.textContent = encontradas + " nova(s) oportunidade(s) encontrada(s)! Veja a lista abaixo ou na aba Oportunidades.";
+    notificarNavegador("OLX Monitor — Oportunidade!", encontradas + " nova(s) oportunidade(s) encontrada(s)!");
+  } else {
+    el.classList.add("empty");
+    icon.textContent = "◌";
+    txt.textContent = "Busca concluída. Nenhuma oportunidade nova desta vez.";
+  }
+}
+
+// ── FORMATAR ─────────────────────────────────────────────────────
+function fmtR(v) { return "R$ " + Number(v || 0).toLocaleString("pt-BR", {minimumFractionDigits: 2}); }
+function fmtDate(s) {
+  if (!s) return "—";
+  return new Date(s).toLocaleDateString("pt-BR", {day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit"});
+}
+
+// ── DASHBOARD ─────────────────────────────────────────────────────
+async function carregarDashboard() {
+  const [dash, opors] = await Promise.all([
+    fetch("/api/dashboard").then(r => r.json()),
+    fetch("/api/oportunidades").then(r => r.json())
+  ]);
+
+  document.getElementById("d-produtos").textContent = dash.total_produtos;
+  document.getElementById("d-opor").textContent = dash.total_oportunidades;
+  document.getElementById("d-estoque").textContent = dash.em_estoque;
+  document.getElementById("d-investido").textContent = fmtR(dash.investido);
+
+  const pct = Math.min(100, (dash.lucro_total / dash.meta) * 100);
+  document.getElementById("d-pct").textContent = pct.toFixed(1) + "%";
+  document.getElementById("d-bar").style.width = pct + "%";
+  document.getElementById("d-lucro").textContent = fmtR(dash.lucro_total) + " lucrado";
+
+  // sidebar mini bar
+  document.getElementById("sb-meta-val").textContent = fmtR(dash.lucro_total) + " / " + fmtR(dash.meta);
+  document.getElementById("sb-meta-fill").style.width = pct + "%";
+
+  const tbody = document.getElementById("d-opor-list");
+  if (!opors.length) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty"><div class="empty-icon">◌</div><div class="empty-text">Nenhuma oportunidade ainda.</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = opors.slice(0, 8).map(o => {
+    const economia = o.preco_alvo - o.preco;
+    return `<tr>
+      <td>${fonteBadge(o.fonte)}</td>
+      <td><span class="badge badge-blue">${o.produto_nome}</span></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${o.titulo}</td>
+      <td style="font-family:'Space Mono',monospace;color:var(--accent)">${fmtR(o.preco)}</td>
+      <td class="lucro-pos">−${fmtR(economia)}</td>
+      <td><a class="link-olx" href="${o.link}" target="_blank">↗ ver</a></td>
+    </tr>`;
+  }).join("");
+}
+
+// ── PRODUTOS ─────────────────────────────────────────────────────
+let _todosProdutos = [];
+
+async function carregarProdutos() {
+  const data = await fetch("/api/produtos").then(r => r.json());
+  _todosProdutos = data;
+  const tbody = document.getElementById("lista-produtos");
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="5"><div class="empty"><div class="empty-icon">◈</div><div class="empty-text">Nenhum produto monitorado.<br>Adicione um para começar.</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map(p => `<tr>
+    <td style="font-weight:700">${p.nome}</td>
+    <td style="font-family:'Space Mono',monospace;color:var(--accent)">${fmtR(p.preco_alvo)}</td>
+    <td><span class="badge ${p.ativo ? 'badge-green' : 'badge-gray'}">${p.ativo ? 'ATIVO' : 'PAUSADO'}</span></td>
+    <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted)">${fmtDate(p.criado_em)}</td>
+    <td style="display:flex;gap:8px;align-items:center">
+      <button class="btn btn-ghost btn-sm" onclick="toggleProduto(${p.id})">${p.ativo ? 'Pausar' : 'Ativar'}</button>
+      <button class="btn btn-ghost btn-sm" onclick="abrirEdicao(${p.id})">✎</button>
+      <button class="btn btn-danger btn-sm" onclick="deletarProduto(${p.id})">✕</button>
+    </td>
+  </tr>`).join("");
+}
+
+async function adicionarProduto() {
+  const nome = document.getElementById("p-nome").value.trim();
+  const alvo = document.getElementById("p-alvo").value;
+  const excluir = document.getElementById("p-excluir").value.trim();
+  if (!nome || !alvo) return toast("Preencha todos os campos.");
+  await fetch("/api/produtos", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({nome, preco_alvo: parseFloat(alvo), palavras_excluir: excluir}) });
+  closeModal("modal-produto");
+  ["p-nome","p-alvo","p-excluir"].forEach(id => document.getElementById(id).value = "");
+  toast("✓ Produto adicionado!");
+  carregarProdutos();
+}
+
+async function toggleProduto(id) {
+  await fetch(`/api/produtos/${id}/toggle`, { method:"POST" });
+  carregarProdutos();
+}
+
+async function deletarProduto(id) {
+  if (!confirm("Remover este produto?")) return;
+  await fetch(`/api/produtos/${id}`, { method:"DELETE" });
+  toast("Produto removido.");
+  carregarProdutos();
+}
+
+// ── OPORTUNIDADES ─────────────────────────────────────────────────
+let _todasOportunidades = [];
+let _filtroOporId = null;
+
+async function carregarOportunidades() {
+  const data = await fetch("/api/oportunidades").then(r => r.json());
+  _todasOportunidades = data;
+  _filtroOporId = null;
+  _renderFiltrosOportunidades();
+  _renderOportunidades();
+}
+
+function _renderFiltrosOportunidades() {
+  const container = document.getElementById("opor-filtros");
+  const produtos = [...new Map(_todasOportunidades.map(o => [o.produto_id, o.produto_nome])).entries()];
+  if (!produtos.length) { container.innerHTML = ""; return; }
+
+  const chips = [
+    `<button class="fonte-toggle active" onclick="filtrarOportunidades(null, this)">Todos (${_todasOportunidades.length})</button>`,
+    ...produtos.map(([id, nome]) => {
+      const count = _todasOportunidades.filter(o => o.produto_id === id).length;
+      return `<button class="fonte-toggle" onclick="filtrarOportunidades(${id}, this)">${nome} <span style="opacity:.55">(${count})</span></button>`;
+    })
+  ];
+  container.innerHTML = chips.join("");
+}
+
+function filtrarOportunidades(id, btn) {
+  _filtroOporId = id;
+  document.querySelectorAll("#opor-filtros .fonte-toggle").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+  _renderOportunidades();
+}
+
+function _renderOportunidades() {
+  const tbody = document.getElementById("lista-oportunidades");
+  const data = _filtroOporId === null
+    ? _todasOportunidades
+    : _todasOportunidades.filter(o => o.produto_id === _filtroOporId);
+
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty"><div class="empty-icon">◉</div><div class="empty-text">Nenhuma oportunidade encontrada ainda.</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map(o => {
+    const economia = o.preco_alvo - o.preco;
+    return `<tr>
+      <td>${fonteBadge(o.fonte)}</td>
+      <td><span class="badge badge-blue">${o.produto_nome}</span></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">${o.titulo}</td>
+      <td style="font-family:'Space Mono',monospace;color:var(--accent);font-weight:700">${fmtR(o.preco)}</td>
+      <td style="font-family:'Space Mono',monospace;font-size:11px;color:var(--muted)">${fmtR(o.preco_alvo)}</td>
+      <td class="lucro-pos">−${fmtR(economia)}</td>
+      <td style="font-family:'Space Mono',monospace;font-size:10px;color:var(--muted)">${fmtDate(o.encontrado_em)}</td>
+      <td><a class="link-olx" href="${o.link}" target="_blank">↗ abrir</a></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deletarOportunidade(${o.id})">✕</button></td>
+    </tr>`;
+  }).join("");
+}
+
+async function deletarOportunidade(id) {
+  if (!confirm("Remover esta oportunidade?")) return;
+  await fetch(`/api/oportunidades/${id}`, { method: "DELETE" });
+  toast("Oportunidade removida.");
+  carregarOportunidades();
+}
+
+async function limparTodasOportunidades() {
+  if (!confirm("Apagar todas as oportunidades encontradas?")) return;
+  await fetch("/api/oportunidades", { method: "DELETE" });
+  toast("Todas as oportunidades foram removidas.");
+  carregarOportunidades();
+  carregarDashboard();
+}
+
+// ── COMPRAS ───────────────────────────────────────────────────────
+async function carregarCompras() {
+  const data = await fetch("/api/compras").then(r => r.json());
+  const tbody = document.getElementById("lista-compras");
+  if (!data.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="empty-icon">◎</div><div class="empty-text">Nenhuma compra registrada.</div></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map(c => {
+    const lucro = c.preco_venda ? (c.preco_venda - c.preco_compra) : null;
+    const lucroHtml = lucro !== null
+      ? `<span class="${lucro >= 0 ? 'lucro-pos' : 'lucro-neg'}">${fmtR(lucro)}</span>`
+      : '<span style="color:var(--muted)">—</span>';
+    const vendidoHtml = c.preco_venda ? `<span style="font-family:'Space Mono',monospace">${fmtR(c.preco_venda)}</span>` : '—';
+    const acoes = c.status === 'comprado'
+      ? `<button class="btn btn-primary btn-sm" onclick="abrirVenda(${c.id})">Vender</button>
+         <button class="btn btn-danger btn-sm" onclick="deletarCompra(${c.id})">✕</button>`
+      : `<button class="btn btn-danger btn-sm" onclick="deletarCompra(${c.id})">✕</button>`;
+    return `<tr>
+      <td style="font-weight:700;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.titulo}</td>
+      <td style="font-family:'Space Mono',monospace;color:var(--accent2)">${fmtR(c.preco_compra)}</td>
+      <td>${vendidoHtml}</td>
+      <td>${lucroHtml}</td>
+      <td><span class="badge ${c.status === 'vendido' ? 'badge-green' : 'badge-blue'}">${c.status.toUpperCase()}</span></td>
+      <td style="font-family:'Space Mono',monospace;font-size:10px;color:var(--muted)">${fmtDate(c.comprado_em)}</td>
+      <td style="display:flex;gap:6px">${acoes}</td>
+    </tr>`;
+  }).join("");
+}
+
+async function registrarCompra() {
+  const titulo = document.getElementById("c-titulo").value.trim();
+  const preco = document.getElementById("c-preco").value;
+  const obs = document.getElementById("c-obs").value;
+  if (!titulo || !preco) return toast("Preencha título e preço.");
+  await fetch("/api/compras", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({titulo, preco_compra: parseFloat(preco), observacao: obs}) });
+  closeModal("modal-compra");
+  ["c-titulo","c-preco","c-obs"].forEach(id => document.getElementById(id).value = "");
+  toast("✓ Compra registrada!");
+  carregarCompras();
+}
+
+function abrirVenda(id) {
+  document.getElementById("v-id").value = id;
+  document.getElementById("v-preco").value = "";
+  openModal("modal-venda");
+}
+
+async function registrarVenda() {
+  const id = document.getElementById("v-id").value;
+  const preco = document.getElementById("v-preco").value;
+  if (!preco) return toast("Informe o preço de venda.");
+  await fetch(`/api/compras/${id}/vender`, { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({preco_venda: parseFloat(preco)}) });
+  closeModal("modal-venda");
+  toast("✓ Venda registrada!");
+  carregarCompras();
+  carregarDashboard();
+}
+
+async function deletarCompra(id) {
+  if (!confirm("Remover este registro?")) return;
+  await fetch(`/api/compras/${id}`, { method:"DELETE" });
+  toast("Registro removido.");
+  carregarCompras();
+}
+
+// ── FONTE BADGE ──────────────────────────────────────────────────
+function fonteBadge(fonte) {
+  const map = {
+    mercadolivre: ['badge-ml', 'ML'],
+    olx:          ['badge-olx', 'OLX'],
+    facebook:     ['badge-fb', 'FB'],
+  };
+  const [cls, label] = map[fonte] || ['badge-gray', fonte || '?'];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+// ── FACEBOOK SETUP ────────────────────────────────────────────────
+let _fbPollInterval = null;
+
+async function verificarFbStatus() {
+  const s = await fetch("/api/fb/status").then(r => r.json());
+  const badge = document.getElementById("sb-fb-badge");
+  const btn = document.getElementById("btn-fb-setup");
+  const toggleFb = document.getElementById("toggle-fb");
+  if (s.configurado) {
+    badge.className = "badge badge-fb";
+    badge.textContent = "ON";
+    btn.textContent = "Gerenciar FB";
+    toggleFb.title = "";
+  } else {
+    badge.className = "badge badge-gray";
+    badge.textContent = "OFF";
+    btn.textContent = "Configurar FB";
+    toggleFb.classList.remove("active");
+    toggleFb.title = "Configure o Facebook primeiro";
+  }
+  return s;
+}
+
+function abrirModalFb() {
+  openModal("modal-fb");
+  verificarFbStatus().then(s => {
+    const info = document.getElementById("fb-setup-info");
+    if (s.configurado) {
+      info.style.display = "block";
+      info.textContent = "Sessao ativa. Facebook esta sendo monitorado.";
+      info.style.color = "var(--accent)";
+    } else {
+      info.style.display = "none";
+    }
+  });
+}
+
+async function iniciarSetupFb() {
+  const btn = document.getElementById("btn-fb-iniciar");
+  const info = document.getElementById("fb-setup-info");
+  btn.disabled = true;
+  btn.textContent = "Aguardando login...";
+  info.style.display = "block";
+  info.style.color = "var(--muted)";
+  info.textContent = "Navegador aberto. Faca login no Facebook...";
+
+  await fetch("/api/fb/setup", { method: "POST" });
+
+  _fbPollInterval = setInterval(async () => {
+    const s = await fetch("/api/fb/status").then(r => r.json());
+    if (!s.setup_rodando) {
+      clearInterval(_fbPollInterval);
+      btn.disabled = false;
+      btn.textContent = "Iniciar configuracao";
+      if (s.configurado) {
+        info.style.color = "var(--accent)";
+        info.textContent = "Sessao salva com sucesso!";
+        toast("Facebook configurado!");
+        verificarFbStatus();
+      } else {
+        info.style.color = "var(--accent2)";
+        info.textContent = s.erro || "Erro ao salvar sessao. Tente novamente.";
+      }
+    }
+  }, 2000);
+}
+
+async function resetFb() {
+  if (!confirm("Desconectar o Facebook? A sessao salva sera removida.")) return;
+  await fetch("/api/fb/reset", { method: "POST" });
+  toast("Facebook desconectado.");
+  verificarFbStatus();
+  closeModal("modal-fb");
+}
+
+// ── BUSCA ────────────────────────────────────────────────────────
+let _pollInterval = null;
+
+function toggleFonte(btn) {
+  btn.classList.toggle("active");
+}
+
+function fontesSelecionadas() {
+  return [...document.querySelectorAll(".fonte-toggle.active")].map(b => b.dataset.fonte);
+}
+
+async function iniciarBusca() {
+  await pedirPermissaoNotificacao();
+  const fontes = fontesSelecionadas();
+  if (fontes.length === 0) { toast("Selecione ao menos uma fonte.", "info"); return; }
+  const regiao = document.getElementById("sel-regiao").value;
+  const res = await fetch("/api/buscar", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ fontes, regiao })
+  }).then(r => r.json());
+  if (res.status === "ja_rodando") {
+    toast("Busca já em andamento...", "info");
+    return;
+  }
+  toast("Busca iniciada!");
+  setBuscandoUI(true);
+  _pollInterval = setInterval(pollBusca, 2000);
+}
+
+async function cancelarBusca() {
+  const res = await fetch("/api/buscar/cancelar", { method: "POST" }).then(r => r.json());
+  if (res.ok) {
+    toast("Busca cancelada.", "info");
+    clearInterval(_pollInterval);
+    _pollInterval = null;
+    setBuscandoUI(false);
+    document.getElementById("busca-status-txt").textContent = "Busca cancelada pelo usuário";
+    const el = document.getElementById("alerta-resultado");
+    el.className = "alerta-resultado show empty";
+    document.getElementById("alerta-icon").textContent = "◌";
+    document.getElementById("alerta-texto").textContent = "Busca cancelada pelo usuário.";
+  }
+}
+
+async function pollBusca() {
+  const s = await fetch("/api/buscar/status").then(r => r.json());
+  if (!s.rodando) {
+    clearInterval(_pollInterval);
+    _pollInterval = null;
+    setBuscandoUI(false);
+    const hora = s.ultima_busca ? new Date(s.ultima_busca).toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"}) : "";
+    if (s.cancelado) {
+      // já tratado por cancelarBusca()
+    } else if (s.erro) {
+      toast("Erro na busca: " + s.erro.slice(0, 60), "error");
+      document.getElementById("busca-status-txt").textContent = "Erro na última busca";
+      mostrarAlertaResultado(0, s.erro);
+    } else {
+      const n = s.encontradas || 0;
+      toast(n > 0 ? "◉ " + n + " nova(s) oportunidade(s)!" : "◌ Nenhuma oportunidade nova.", n > 0 ? "" : "info");
+      document.getElementById("busca-status-txt").textContent = "Última busca: " + hora + " · " + n + " nova(s)";
+      mostrarAlertaResultado(n, null);
+    }
+    carregarDashboard();
+    if (document.getElementById("page-oportunidades").classList.contains("active")) carregarOportunidades();
+  }
+}
+
+function setBuscandoUI(rodando) {
+  const btnB = document.getElementById("btn-buscar");
+  const btnC = document.getElementById("btn-cancelar");
+  const sel  = document.getElementById("sel-regiao");
+  if (rodando) {
+    btnB.disabled = true;
+    btnB.innerHTML = '<span class="spinner"></span> Buscando...';
+    btnC.style.display = "inline-flex";
+    sel.disabled = true;
+    document.getElementById("busca-status-txt").textContent = "Buscando...";
+  } else {
+    btnB.disabled = false;
+    btnB.innerHTML = '&#9654; Buscar agora';
+    btnC.style.display = "none";
+    sel.disabled = false;
+  }
+}
+
+async function verificarStatusInicial() {
+  const s = await fetch("/api/buscar/status").then(r => r.json());
+  if (s.rodando) {
+    setBuscandoUI(true);
+    _pollInterval = setInterval(pollBusca, 2000);
+  } else if (s.ultima_busca) {
+    const hora = new Date(s.ultima_busca).toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"});
+    document.getElementById("busca-status-txt").textContent = "Última busca: " + hora + " · " + (s.encontradas || 0) + " nova(s)";
+    if (s.regiao && s.regiao !== "brasil") {
+      const opt = document.querySelector(`#sel-regiao option[value="${s.regiao}"]`);
+      if (opt) document.getElementById("sel-regiao").value = s.regiao;
+    }
+  }
+}
+
+// ── EDITAR PRODUTO ───────────────────────────────────────────────
+function abrirEdicao(id) {
+  const p = _todosProdutos.find(x => x.id === id);
+  if (!p) return;
+  document.getElementById("ep-id").value = p.id;
+  document.getElementById("ep-nome").value = p.nome;
+  document.getElementById("ep-alvo").value = p.preco_alvo;
+  document.getElementById("ep-excluir").value = p.palavras_excluir || "";
+  openModal("modal-editar-produto");
+}
+
+async function salvarEdicao() {
+  const id = document.getElementById("ep-id").value;
+  const nome = document.getElementById("ep-nome").value.trim();
+  const alvo = document.getElementById("ep-alvo").value;
+  const excluir = document.getElementById("ep-excluir").value.trim();
+  if (!nome || !alvo) return toast("Preencha todos os campos.");
+  await fetch(`/api/produtos/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ nome, preco_alvo: parseFloat(alvo), palavras_excluir: excluir })
+  });
+  closeModal("modal-editar-produto");
+  toast("✓ Produto atualizado!");
+  carregarProdutos();
+}
+
+// ── SEED ─────────────────────────────────────────────────────────
+async function seedProdutos() {
+  if (!confirm("Cadastrar a lista completa (~50 produtos: GPUs, CPUs, RAM, SSD, Consoles, iPhones, Notebooks, Monitores, Periféricos)?")) return;
+  const res = await fetch("/api/seed", { method: "POST" }).then(r => r.json());
+  if (res.inseridos === 0) {
+    toast("Todos os produtos já estavam cadastrados.");
+  } else {
+    toast(`✓ ${res.inseridos} produto(s) cadastrado(s)!`);
+  }
+  carregarProdutos();
+}
+
+// ── CONFIGURAÇÕES / AGENDADOR ─────────────────────────────────────
+async function abrirConfig() {
+  openModal("modal-config");
+  const c = await fetch("/api/config").then(r => r.json());
+  document.getElementById("cfg-auto").checked = c.auto_enabled;
+  document.getElementById("cfg-intervalo").value = c.auto_intervalo_min;
+  document.getElementById("cfg-tg-chat").value = c.telegram_chat_id || "";
+  document.getElementById("cfg-tg-token").value = "";
+  document.getElementById("cfg-tg-token").placeholder = c.telegram_configurado
+    ? "•••••• (em branco mantém o salvo)" : "123456:ABC...";
+  const badge = document.getElementById("cfg-tg-badge");
+  badge.className = "badge " + (c.telegram_configurado ? "badge-fb" : "badge-gray");
+  badge.textContent = c.telegram_configurado ? "ON" : "OFF";
+  atualizarInfoAgendador();
+}
+
+async function salvarConfig() {
+  const fontes = fontesSelecionadas();
+  const payload = {
+    auto_enabled: document.getElementById("cfg-auto").checked,
+    auto_intervalo_min: parseInt(document.getElementById("cfg-intervalo").value) || 30,
+    auto_fontes: fontes.length ? fontes : ["olx"],
+    auto_regiao: document.getElementById("sel-regiao").value,
+  };
+  const token = document.getElementById("cfg-tg-token").value.trim();
+  const chat  = document.getElementById("cfg-tg-chat").value.trim();
+  if (token) payload.telegram_token = token;
+  if (chat)  payload.telegram_chat_id = chat;
+  await fetch("/api/config", { method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+  closeModal("modal-config");
+  toast("✓ Configurações salvas!");
+  atualizarStatusAgendador();
+}
+
+async function testarTelegram() {
+  const token = document.getElementById("cfg-tg-token").value.trim();
+  const chat  = document.getElementById("cfg-tg-chat").value.trim();
+  if (!chat && !token) { toast("Preencha token e chat_id.", "info"); return; }
+  toast("Enviando teste...", "info");
+  const res = await fetch("/api/telegram/testar", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({ token, chat_id: chat })
+  }).then(r => r.json());
+  if (res.ok) toast("✓ Mensagem enviada! Confira o Telegram.");
+  else toast("Falha: " + (res.erro || "erro"), "error");
+}
+
+function atualizarInfoAgendador() {
+  fetch("/api/agendador").then(r => r.json()).then(s => {
+    const info = document.getElementById("cfg-auto-info");
+    if (!info) return;
+    if (s.ativo && s.next_run) {
+      const prox = new Date(s.next_run).toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"});
+      info.textContent = `Ativo · a cada ${s.intervalo_min} min · próxima ~${prox}`;
+    } else {
+      info.textContent = "Desativado";
+    }
+  });
+}
+
+async function atualizarStatusAgendador() {
+  const s = await fetch("/api/agendador").then(r => r.json());
+  const badge = document.getElementById("sb-auto-badge");
+  const prox  = document.getElementById("sb-auto-prox");
+  if (s.ativo) {
+    badge.className = "badge badge-green";
+    badge.textContent = "ON";
+    if (s.next_run) {
+      const t = new Date(s.next_run).toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"});
+      prox.textContent = `próxima ~${t} · ${s.intervalo_min}min`;
+    } else prox.textContent = "";
+  } else {
+    badge.className = "badge badge-gray";
+    badge.textContent = "OFF";
+    prox.textContent = "";
+  }
+  // Reflete uma busca automática em andamento na UI do Dashboard
+  if (s.rodando && !_pollInterval) {
+    setBuscandoUI(true);
+    _pollInterval = setInterval(pollBusca, 2000);
+  }
+}
+
+// ── INIT ─────────────────────────────────────────────────────────
+carregarDashboard();
+verificarStatusInicial();
+verificarFbStatus();
+pedirPermissaoNotificacao();
+atualizarStatusAgendador();
+setInterval(atualizarStatusAgendador, 30000);
+</script>
+</body>
+</html>
